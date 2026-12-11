@@ -1,0 +1,5 @@
+.env
+.venv/
+dbt/target/
+dbt/logs/
+sample_data/
