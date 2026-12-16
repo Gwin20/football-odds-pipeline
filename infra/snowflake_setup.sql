@@ -1,0 +1,81 @@
+USE ROLE ACCOUNTADMIN;
+
+CREATE WAREHOUSE IF NOT EXISTS ODDS_WH
+  WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE;
+
+CREATE DATABASE IF NOT EXISTS ODDS;
+CREATE SCHEMA IF NOT EXISTS ODDS.RAW;
+CREATE SCHEMA IF NOT EXISTS ODDS.STAGING;
+CREATE SCHEMA IF NOT EXISTS ODDS.MARTS;
+
+
+CREATE STORAGE INTEGRATION S3_ODDS_INT
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'S3'
+  ENABLED = TRUE
+  STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::107084562501:role/snowflake-s3-read'
+  STORAGE_ALLOWED_LOCATIONS = ('s3://godwin-odds-raw-2026/raw/');
+
+DESC INTEGRATION S3_ODDS_INT;
+
+
+
+TD73893_SFCRole=4_oTWbzas0stRvhn0zAMwMD9Umte0=
+
+DESC INTEGRATION S3_ODDS_INT;
+
+SELECT "property_value" AS snowflake_value,
+       "property_value" = 'TD73893_SFCRole=4_oTWbzas0stRvhn0zAMwMD9Umte0=' AS matches
+FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))
+WHERE "property" = 'STORAGE_AWS_EXTERNAL_ID';
+
+USE WAREHOUSE ODDS_WH;
+
+CREATE OR REPLACE STAGE ODDS.RAW.ODDS_STAGE
+  URL = 's3://godwin-odds-raw-2026/raw/odds/'
+  CREDENTIALS = (AWS_KEY_ID = 'XXXXXXX' AWS_SECRET_KEY = 'XXXXXXXXXXXXXX')
+  FILE_FORMAT = (TYPE = JSON STRIP_OUTER_ARRAY = TRUE);
+
+LIST @ODDS.RAW.ODDS_STAGE;
+
+CREATE TABLE IF NOT EXISTS ODDS.RAW.ODDS_SNAPSHOTS (
+  payload   VARIANT,
+  file_name STRING,
+  loaded_at TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+);
+
+COPY INTO ODDS.RAW.ODDS_SNAPSHOTS (payload, file_name)
+FROM (SELECT $1, METADATA$FILENAME FROM @ODDS.RAW.ODDS_STAGE);
+
+SELECT payload:home_team::string        AS home,
+       payload:away_team::string        AS away,
+       payload:commence_time::timestamp AS kickoff,
+       ARRAY_SIZE(payload:bookmakers)   AS bookmakers,
+       file_name
+FROM ODDS.RAW.ODDS_SNAPSHOTS
+ORDER BY kickoff
+LIMIT 10;
+
+USE WAREHOUSE ODDS_WH;
+
+CREATE TABLE IF NOT EXISTS ODDS.RAW.ODDS_SNAPSHOTS (
+  payload   VARIANT,
+  file_name STRING,
+  loaded_at TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+);
+
+COPY INTO ODDS.RAW.ODDS_SNAPSHOTS (payload, file_name)
+FROM (SELECT $1, METADATA$FILENAME FROM @ODDS.RAW.ODDS_STAGE);
+
+SELECT payload:home_team::string        AS home,
+       payload:away_team::string        AS away,
+       payload:commence_time::timestamp AS kickoff,
+       ARRAY_SIZE(payload:bookmakers)   AS bookmakers,
+       file_name
+FROM ODDS.RAW.ODDS_SNAPSHOTS
+ORDER BY kickoff
+LIMIT 10;
+
+SELECT file_name, COUNT(*) AS matches
+FROM ODDS.RAW.ODDS_SNAPSHOTS
+GROUP BY file_name;
