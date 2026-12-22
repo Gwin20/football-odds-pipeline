@@ -33,3 +33,6 @@ models:
   odds:
     staging:
       +materialized: view
+    marts:
+      +materialized: table
+      +schema: MARTS

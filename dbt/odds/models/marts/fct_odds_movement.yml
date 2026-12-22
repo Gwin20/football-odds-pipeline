@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: fct_odds_movement
+    columns:
+      - name: movement_id
+        tests:
+          - unique
+          - not_null
+      - name: opening_odds
+        tests:
+          - not_null
+      - name: direction
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['shortened', 'drifted', 'unchanged']
