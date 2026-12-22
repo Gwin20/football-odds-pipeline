@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: stg_odds
+    columns:
+      - name: odds_row_id
+        tests:
+          - unique
+          - not_null
+      - name: match_id
+        tests:
+          - not_null
+      - name: decimal_odds
+        tests:
+          - not_null
+      - name: market
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['h2h']

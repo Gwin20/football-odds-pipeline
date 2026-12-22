@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: raw
+    database: ODDS
+    schema: RAW
+    tables:
+      - name: odds_snapshots
