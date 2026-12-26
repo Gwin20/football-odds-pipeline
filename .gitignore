@@ -3,3 +3,4 @@
 dbt/target/
 dbt/logs/
 sample_data/
+logs/
